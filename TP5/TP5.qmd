@@ -1,0 +1,137 @@
+---
+title: "TP5"
+format: html
+---
+
+```{r}
+library(car)
+
+tab = read.table("chemical.txt")
+
+boxplot(concent ~ dose, data = tab)
+```
+
+```{r}
+tab$dose = factor(tab$dose, levels=c("dose25", "dose50", "dose100", "dose200"))
+
+boxplot(concent ~ dose, data = tab)
+
+# variance dans chaqe groupe n'est pas la même => on ne peut pas faire ANOVA
+```
+
+```{r}
+#Test de Bartlett
+bartlett.test(concent ~ dose, data = tab)
+```
+
+```{r}
+#Test de Levene
+leveneTest(concent ~ dose, data = tab)
+# Bartlett est adapté si les données sont normales, Levene est adapté si les données ne sont pas normales
+# mes pvalue sont < 5%. Au moins une des variance est différente
+```
+
+```{r}
+boxplot(log(concent) ~ dose, data = tab)
+bartlett.test(log(concent) ~ dose, data = tab)
+leveneTest(log(concent) ~ dose, data = tab)
+```
+
+```{r}
+reg = lm(log(concent) ~ dose, data = tab)
+
+anova(reg)
+
+# pvalue faible. Les variances ne sont pas toutes égales
+```
+
+```{r}
+summary(reg)
+#dosedose25 est caché dans l'intercept. doseodse25 = Intercept
+# mu(dose25) = 3.6151
+# mu(dose50) = mu(dose25) + 1.0072
+# mu(dose100) = mu(dose50) + 1.6380
+# mu(dose200) = mu(dose100) + 1.9945
+```
+
+```{r}
+lm(log(concent) ~ dose - 1, data = tab)
+# on enlève la constante pour que dosedose25 apparaisse dans la régression
+# on ne peut pas comparer avec l'ANOVA calculé plus haut
+```
+
+```{r}
+TukeyHSD(aov(reg))
+```
+
+```{r}
+plot(TukeyHSD(aov(reg)))
+# pas d'apport significatif entre 100 et 200.
+```
+
+# EXECICE 11
+
+```{r}
+tab = read.table("ozone.txt")
+
+n=122
+tab$maxO3v = c(NA, tab$maxO3[1:(n-1)])
+reg = lm(maxO3 ~ T12+Ne9+Vx9+maxO3v, data = tab)
+summary(reg)
+```
+
+```{r}
+boxplot(maxO3 ~ pluie, data =tab)
+```
+
+
+```{r}
+t.test(maxO3 ~ pluie, data=tab)
+```
+
+
+```{r}
+t.test(maxO3 ~ pluie, data=tab, var.equal = TRUE)
+```
+
+
+```{r}
+leveneTest(maxO3 ~ pluie, data=tab)
+bartlett.test(maxO3 ~ pluie, data=tab)
+```
+
+
+```{r}
+anova(lm(maxO3 ~ pluie, data=tab))
+```
+
+
+```{r}
+regpluie = lm(maxO3 ~ (T12+Ne9+Vx9+maxO3v)*pluie, data = tab)
+# ou regpluie = lm(maxO3 ~ T12+Ne9+Vx9+maxO3v+T12:pluie+Ne9:pluie+Vx9:pluie+maxO3v:pluie, data = tab)
+```
+
+
+```{r}
+summary(regpluie)
+```
+
+
+```{r}
+anova(regpluie)
+```
+
+
+```{r}
+anova(regpluie, reg)
+```
+
+
+```{r}
+regvent = lm(maxO3 ~ (T12+Ne9+Vx9+maxO3v)*vent, data = tab)
+```
+
+
+```{r}
+summary(regvent)
+```
