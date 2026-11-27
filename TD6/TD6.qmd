@@ -1,0 +1,65 @@
+---
+title: "TD6"
+format: html
+---
+
+```{r}
+chdage = read.table("chdage.txt")
+
+chdage$chd=as.factor(chdage$chd)
+
+chdage$agegrp=as.factor(chdage$agegrp)
+
+str(chdage)
+```
+
+```{r}
+boxplot(age~chd, data=chdage)
+
+plot(chdage$age, chdage$chd)
+```
+
+```{r}
+# il semble y avoir un lien entre age et chd
+
+# test d'égalité des moyennes
+
+t.test(age ~ chd, data = chdage)
+```
+
+```{r}
+summary(chdage$agegrp)
+
+classes = levels(chdage$agegrp)
+
+mid.age_bis <- sapply(strsplit(classes, "-"), function(x) {
+  mean(as.numeric(x))
+})
+
+mid.age_bis
+```
+
+```{r}
+freq.class = prop.table(table(chdage$chd, chdage$agegrp), margin=2)[2,]
+freq.class
+```
+
+```{r}
+plot(chdage$age, as.numeric(chdage$chd)-1)
+
+points(mid.age_bis, freq.class, col=2)
+```
+
+```{r}
+fit = glm(chd ~ age, family = "binomial", data = chdage)
+
+summary(fit)
+```
+
+```{r}
+x2 = 20:70
+a = coef(fit)[1]
+b = coef(fit)[2]
+
+plot(x2, (1+exp(-a-b*x2))/(1+exp(-a-b*(x2+10))))
+```
