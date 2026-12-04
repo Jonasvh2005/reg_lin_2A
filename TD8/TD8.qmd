@@ -1,0 +1,124 @@
+---
+title: "TD8"
+format: html
+---
+
+#EXERCIE 4
+
+```{r}
+tab = read.csv("break.csv")
+
+tab$fault = as.factor(tab$fault)
+tab$brand = as.factor(tab$brand)
+
+str(tab)
+```
+
+```{r}
+boxplot(age ~ fault, data = tab)
+
+plot(tab$age, tab$fault)
+```
+
+```{r}
+table(tab$fault, tab$brand)
+
+boxplot(table(tab$fault, tab$brand))
+```
+
+```{r}
+fit_full = glm(fault ~ age + brand, family = "binomial", data = tab)
+
+summary(fit_full)
+```
+
+```{r}
+# modèle de piètre qualité: coeffs pas significatifs ET déviance ne varie presque pas
+summary(fit_full)
+```
+
+```{r}
+fit_age = glm(fault ~ age, family = "binomial", data = tab)
+
+summary(fit_age)
+```
+```{r}
+fit0 = glm(fault ~ 1, family = "binomial", data = tab)
+```
+
+```{r}
+fit_full2 = glm(fault ~ age + I(age^2) + brand, family = "binomial", data = tab)
+
+summary(fit_full2)
+```
+
+```{r}
+anova(fit0, fit_full2, test = "Chisq")
+```
+
+```{r}
+exp(confint(fit_full2))
+```
+
+#EXERCICE 5
+
+```{r}
+mental = read.table("Mental.txt", header = TRUE)
+
+mental$ses = as.factor(mental$ses) # quali
+mental$impair = as.factor(mental$impair) # quali
+#life peut être considéré comme quanti ou quali. On le prend comme quanti pour rendre les modélisations plus faciles.
+```
+
+```{r}
+boxplot(life ~ impair, data = mental)
+```
+
+```{r}
+plot(ses ~ impair, data = mental)
+table(mental$ses, mental$impair)
+```
+
+```{r}
+chisq.test(table(mental$ses, mental$impair))
+# test ne conclut pas à une dépendance significative
+```
+
+```{r}
+library(VGAM)
+fit_mult <- vglm(impair ~ life + ses, family = multinomial(refLevel = "1"), data = mental)
+
+summary(fit_mult)
+```
+
+```{r}
+# la variable ses ne semble pas significative
+fit_mult2 <- vglm(impair ~ life, family = multinomial(refLevel = "1"), data = mental)
+
+summary(fit_mult2)
+```
+la différence de déviance est d'environ 5. On la compare à une chi^2(3): la p-value vaut 0.16
+
+```{r}
+lrtest(fit_mult2, fit_mult)
+```
+
+```{r}
+AIC(fit_mult)
+
+AIC(fit_mult2)
+
+BIC(fit_mult)
+
+BIC(fit_mult2)
+```
+
+```{r}
+fit_prop <- vglm(impair ~ life + ses, family = cumulative(parallel = TRUE), data = mental)
+
+summary(fit_prop)
+```
+
+```{r}
+fit_
+```
