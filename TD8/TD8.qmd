@@ -3,3 +3,262 @@ title: "TD8"
 format: html
 ---
 
+# Exercice 6
+
+```{r}
+asthme <- read.csv("crises_asthme.csv", sep = ";")
+asthme$tabac <- relevel(factor(asthme$tabac), ref = "Non_fumeur")
+summary(asthme)
+```
+
+```{r}
+# moyenne crise en fonction du statut tabagique
+tapply(asthme$crises, asthme$tabac, mean)
+```
+
+```{r}
+# moyenne crise en fonction du fait de participer au programme
+tapply(asthme$crises, asthme$programme, mean)
+```
+
+```{r}
+RR_brut = 1.58/2.23
+RR_brut
+# on ne peut pas conclure sur l'efficacité du programme avec le Rate Ratio brut car les personnes ayant de l'asthme plus sévère ont plus de chance de participer au programme
+# Il est possible que l'age et le tabagisme aient un impact sur les crises d'asthme (peut être que ceux qui participent au programme sont tous jeunes?)
+```
+
+```{r}
+# Répartission du tabagisme selon le programme
+
+prop.table(table(asthme$tabac, asthme$programme), 2) * 100
+```
+
+```{r}
+# Age moyen selon le programme
+tapply(asthme$age, asthme$programme, mean)
+```
+
+Régression linéaire classique impossible car la prédiction pourrait être négative (ce qui n'a pas de sens)
+
+```{r}
+fit <- glm(crises ~ tabac + programme + age, family = poisson, data = asthme)
+
+summary(fit)
+
+# on ne peut pas se prononcer sur l'impact d'être un ancien fumeur (p-value trop grande)
+```
+
+```{r}
+fit <- glm(crises ~ age + programme + tabac, family = poisson, data = asthme)
+
+fit_t <- glm(crises ~ age + programme, family = poisson, data = asthme)
+
+D = deviance(fit_t) -deviance(fit)
+print(D)
+```
+
+```{r}
+p_val = 1 - pchisq(31.8, 2)
+p_val
+```
+
+```{r}
+RR_ajusté = exp(-0.479)
+RR_ajusté
+```
+
+```{r}
+RR_10ans = exp(10*0.019)
+RR_10ans
+```
+
+```{r}
+RR_actuel_ancien = exp(0.694 - 0.22)
+RR_actuel_ancien
+```
+
+```{r}
+# Modèle complet
+fit <- glm(crises ~ age + programme + tabac, family = poisson, data = asthme)
+
+# Déviance résiduelle
+Dev <- deviance(fit)
+Dev
+
+# Degrés de liberté
+ddl <- df.residual(fit)
+ddl
+
+# Seuil critique (quantile à 95%)
+qchisq(0.95, ddl)
+
+# p-value
+1 - pchisq(Dev, ddl)
+```
+
+déviance = 343, quantile à 95% = 228, p-value petite.
+On rejette l'adéquation du modèle
+
+```{r}
+y <- asthme$crises
+
+mu <- fitted(fit)
+
+phi <- sum((y - mu)^2 / mu) / 195
+
+# phi = 1.59 != 1.
+# variance conditionnelle est 1.6 fois plus grande que prévu
+```
+
+phi_hat suit un normale(1, 2/n)
+donc z = (phi_hat - 1) / (sqrt(2/n)) suit un normale(0, 1)
+
+```{r}
+z = (phi - 1) / sqrt(2/200)
+z
+# z est bien au dela de ce qui est censé être.
+```
+
+```{r}
+fit_q <- glm(crises ~ age + programme + tabac, family = quasipoisson, data = asthme)
+
+summary(fit_q)
+```
+
+```{r}
+library(MASS)
+
+fit_nb <- glm.nb(crises ~ age + programme + tabac, data = asthme)
+
+summary(fit_nb)
+```
+
+```{r}
+AIC(fit, fit_nb)
+BIC(fit, fit_nb)
+```
+
+```{r}
+# nombre de patient sans crise (observés)
+sum(asthme$crises == 0)
+
+# modèle de Poisson (nb sans crise prédit)
+sum(dpois(0, lambda = fitted(fit)))
+
+# modèle binomial négatif (nb sans crise prédit)
+sum(dnbinom(0, mu = fitted(fit_nb), size = fit_nb$theta))
+```
+
+```{r}
+# on prend le meilleur modèle: negative binomial
+# on prend à age et tabagisme égaux
+# p-valeur = 0.1%
+# RR = exp(-0.44) = 0.64
+# le programme réduit les crises d'asthme de 36% en moyenne
+```
+
+# Exercice 8
+
+```{r}
+crab <- read.table("crabs.txt", sep = " ", header = TRUE)
+summary(crab)
+cor(crab)
+# weight et width fortements corrélés
+# on garde weight car elle est plus corrélée à satell
+```
+
+```{r}
+fit_pois <- glm(satell ~ weight + as.numeric(color), family = poisson, data = crab)
+summary(fit_pois)
+
+fit_pois2 <- glm(satell ~ weight + as.factor(color), family = poisson, data = crab)
+summary(fit_pois2)
+# on prend numeric car l'AIC est plus petit et les p-values sont plus petites
+```
+
+```{r}
+fit_nb <- glm.nb(satell ~ weight + as.numeric(color), data = crab)
+summary(fit_nb)
+
+fit_nb2 <- glm.nb(satell ~ weight + as.factor(color), data = crab)
+summary(fit_nb2)
+# on garde couleur quanti car l'AIC est un peu plus faible
+```
+
+```{r}
+plot(crab$satell, predict(fit_nb, type = 'response'))
+```
+
+```{r}
+require(pscl)
+
+fit_zinb = zeroinf(satell ~ weight|weight+ as.numeric(color), dist="")
+```
+
+# Exercice 7
+
+```{r}
+fourmis <- read.table("Fourmis.txt", sep = ",", header = TRUE)
+fourmis$Site <- as.factor(fourmis$Site)
+fourmis$Conditions <- as.factor(fourmis$Conditions)
+summary(fourmis)
+```
+
+```{r}
+boxplot(Effectifs ~ Site, data = fourmis)
+```
+
+```{r}
+boxplot(Effectifs ~ Conditions, data = fourmis)
+# Aucun lien n'apparait
+```
+
+```{r}
+plot(Effectifs ~ Weight, data = fourmis, col = Site)
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
